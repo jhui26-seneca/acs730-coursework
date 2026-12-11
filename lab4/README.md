@@ -2,6 +2,12 @@
 
 A small Flask app (`app.py`) containerised twice - once badly on purpose (`Dockerfile.naive`) and once the way I would ship it (`Dockerfile`) - then built, tested, cached and published to GHCR by a GitHub Actions pipeline (`lab4-ci.yml`) that uses no cloud credentials, only the run's own `GITHUB_TOKEN`.
 
+## Architecture
+
+![Architecture: lab4/ holds app.py (Flask, /healthz), the Dockerfile (python:3.12-slim-bookworm, 137 MB, non-root) and Dockerfile.naive (python:latest, 1.14 GB, root). A pull request or push runs lab4-ci in GitHub Actions with GITHUB_TOKEN only and no cloud credentials: test (Python 3.11 and 3.12 matrix), then build (image artifact, layer cache), then smoke (run the artifact, probe /healthz); test also feeds image (reusable docker-build.yml), then report (prints the image reference). smoke and report feed summary, the one required check before merging. image pushes to GHCR, acs730-lab4 tagged with the commit SHA, on main only.](images/architecture.png)
+
+`summary` is the one check branch protection requires, and only a push to `main` publishes the image to GHCR.
+
 ## Build, run and test
 
 ```bash

@@ -2,6 +2,12 @@
 
 This lab deploys a small static web application to a dedicated Amazon Linux 2023 test instance (`acs730-lab2-web`), entirely by script from my acs730-workstation, and proves with a reboot test that systemd brings it back with nobody logging in.
 
+## Architecture
+
+![Architecture: from my workstation, the create scripts make the key pair acs730-lab2-key (public half only), the security group acs730-lab2-sg (tcp/22 from the workstation /32, tcp/80 from 0.0.0.0/0) and the EC2 t3.micro acs730-lab2-web on Amazon Linux 2023 in the default VPC of us-east-1, plus the admin user. deploy-web.sh connects over SSH as acs730-lab2-admin, port 22 from the /32 only. On the instance, the systemd service acs730-web is enabled and starts at boot, and runs python3 http.server on port 80 as acs730-lab2-svc with no login, serving /opt/acs730-lab2-web/index.html. A browser reaches it over HTTP on port 80.](images/architecture.png)
+
+Everything is created by scripts on my workstation. SSH is open only to the workstation's /32 and HTTP to everyone, and systemd brings the service back after a reboot.
+
 ## Deployment steps (what deploy-web.sh does, in order)
 
 1. Installs `python3` with `dnf` (safe to repeat: dnf does nothing if it is already installed).

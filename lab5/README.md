@@ -4,6 +4,12 @@
 
 One Terraform configuration describes a complete public network and a web server. The `use_localstack` variable decides whether it targets real AWS or LocalStack, a local AWS emulator. Every pull request validates it against LocalStack in CI, with no AWS credentials in the pipeline.
 
+## Architecture
+
+![Architecture: a pull request runs lab5-ci in GitHub Actions with no AWS credentials: gates (fmt -check, init -backend=false, validate), then localstack (plan, apply, output check, destroy) against a LocalStack service container in CI (use_localstack = true). One Terraform configuration, where use_localstack switches the target, also targets real AWS us-east-1 (use_localstack = false). Both targets hold the same resources: VPC acs730-lab5-vpc; subnets a and b (for_each), internet gateway and route table; security group acs730-lab5-sg and instance acs730-lab5-web; and a bucket only if create_bucket (count).](images/architecture.png)
+
+One configuration, two targets: CI only ever reaches LocalStack, so a pull request needs no AWS credentials.
+
 ## Why not plan and apply against real AWS on every pull request
 
 Running `terraform plan` and `apply` against real AWS on every pull request is slow, because a VPC, a gateway and an instance take minutes to create and destroy where LocalStack takes seconds. It is expensive, because the cost is per run, not per month: every pull request would build and destroy real infrastructure, and with 27 students in this course each pushing a few times a week that is thousands of create-and-destroy cycles, each charged against a fixed $50 credit; a forgotten teardown or a NAT gateway keeps charging whether it is used or not. It is flaky, because the result depends on the cloud account, its quotas and its credentials, not just on the change being reviewed: API rate limits and eventual-consistency errors fail runs at random, and two pull requests open at the same time would collide on the same resource names and the same state in one account.
