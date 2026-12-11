@@ -1,5 +1,11 @@
 # Lab 3 - Terraform Basics and Your First Pipeline
 
+## Architecture
+
+![Architecture: a pull request runs lab3-ci (bash -n, terraform fmt and validate, no AWS access) and lab3-deploy with a terraform plan only. A merge to main runs lab3-deploy with terraform apply, which sets the SSM parameter acs730-lab3-param in AWS us-east-1 to hello from GitHub Actions, its value coming from var.greeting. The pipeline uses repository secrets holding session credentials from refresh-gha-creds.sh. My workstation made the first terraform apply (hello from the workstation) against the same state in the S3 state bucket acs730-tfstate-<account-id>, versioned and shared by every lab.](images/architecture.png)
+
+The workstation and the pipeline share one state file in S3, so the pipeline's apply changes the parameter the workstation created instead of creating a second one.
+
 ## Credentials
 
 In a real AWS account the pipeline would use OIDC, where GitHub vouches for each workflow run with a short-lived signed token and AWS exchanges it for temporary access that only works for that one run from this repository, so no long-lived access key is ever stored anywhere where it could be stolen. AWS Academy does not allow students to create the IAM setup that OIDC needs (`iam:CreateOpenIDConnectProvider` and `iam:CreateRole` are denied), so OIDC is described here, not built. This course instead copies the temporary lab-session credentials into GitHub secrets with `refresh-gha-creds.sh`, and the damage from a leak is limited because those credentials stop working when the lab session ends (within about four hours) and can only do what the lab role is allowed to do.
@@ -55,6 +61,7 @@ The handout's deliberately broken `check-env.sh` was never added to this reposit
 ## Other files
 
 - `.terraform.lock.hcl` - records the exact AWS provider version used, so every `terraform init` picks the same one
+- `images/architecture.png` - the architecture diagram at the top of this README
 
 ## Run order
 

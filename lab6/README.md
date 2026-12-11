@@ -4,6 +4,12 @@ Terraform creates two tagged web servers in the default VPC with LabInstanceProf
 
 The README covers the walkthrough's list in order: the three required sentences first, then the measured comparison and the recommendation, the SSM bucket-and-region constraint, and the experiments.
 
+## Architecture
+
+![Architecture: a merge to main runs lab6-configure in GitHub Actions: Terraform apply creates 2 web servers in the default VPC of us-east-1 (tags Role=web and Lab=lab6, LabInstanceProfile, no port 22), then the Ansible converge over SSM configures them and a second run shows changed=0, using the S3 bucket acs730-lab6-ssm for SSM file transfer. On my workstation, Packer (web.pkr.hcl) bakes a build instance, reached over SSM with no inbound rules, into the golden AMI acs730-lab6-golden-<timestamp>. The webserver role and site.yml feed both the converge and Packer. Launch to page served: converge-on-boot 83 s, golden AMI 24 s.](images/architecture.png)
+
+The same `webserver` role reaches the servers two ways: converged after boot by the pipeline, or baked ahead of time into a golden AMI by Packer.
+
 ## The three required answers
 
 **Which runner-to-instance mechanism I used, and why.** AWS Systems Manager Session Manager (Ansible's `aws_ssm` connection), because the SSM agent on each instance dials out over HTTPS using LabInstanceProfile, so there's no long-lived private key in the repository secrets and no port 22 open to the world for a GitHub runner whose address changes every run.
