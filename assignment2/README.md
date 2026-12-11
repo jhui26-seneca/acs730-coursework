@@ -13,6 +13,7 @@ This folder reaches one end state - an Apache web server serving a known page - 
 | `packer/` | The golden AMI template |
 | `scripts/` | Workstation and CI scripts (table below) |
 | `evidence/` | Evidence files (list below) |
+| `images/architecture.png` | The architecture diagram shown in `REPORT.md` |
 | `../.github/workflows/assign2-deploy.yml` | The pipeline: apply, then converge |
 
 ## Where it came from
