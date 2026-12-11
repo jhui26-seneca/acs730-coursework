@@ -2,6 +2,12 @@
 
 `lab8/main.tf` describes a small web host in the default VPC (a security group, its two rules and one t3.micro). It is only ever scanned and planned, never applied, and `tfsec lab8 --minimum-severity HIGH` exits 0 on it as a required check on `main`. The files and evidence are listed first; the four paragraphs the walkthrough asks for are under **Security controls and what they caught**, followed by the experiments.
 
+## Architecture
+
+![Architecture: a pull request runs lab8-policy, with no AWS credentials. Its required check, tfsec (HIGH and above) on lab8/ and final-project/terraform, blocks the merge on a HIGH or CRITICAL finding (exit 1) and allows the merge to main when there are no findings (exit 0). lab8/main.tf (a security group, 2 rules and a t3.micro, never applied) is what it scans, with one signed tfsec:ignore on the HTTPS egress rule. gitleaks scanned all history and 3 false positives are recorded; the deploy policy allows EC2 only, in us-east-1, on resources tagged Lab = lab8. Identities: the workstation uses LabRole through its instance profile, console and CLI keys are voclabs, and a GitHub runner has none until refresh-gha-creds.sh.](images/architecture.png)
+
+The top half is the gate that guards `main`; the bottom half is what it scans, the secret scan and scoped policy, and where each environment gets its AWS identity. The four numbered paragraphs below explain each part.
+
 ## Files
 
 | File | What it is |
@@ -10,6 +16,7 @@
 | `.terraform.lock.hcl` | Provider lock file from `terraform init` |
 | `policies/lab8-deploy-policy.json` | The scoped deploy policy |
 | `../.github/workflows/lab8-policy.yml` | The `tfsec (HIGH and above)` gate |
+| `images/architecture.png` | The architecture diagram above |
 | `../.gitleaksignore` | The three gitleaks false positives, each with its reason |
 
 | Script | Creates | Deletes | Arguments | Run on |

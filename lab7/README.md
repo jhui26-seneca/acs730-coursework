@@ -4,6 +4,12 @@ Week 9 runs my Week 4 Flask image on a one-node kind cluster on the workstation,
 
 The five required questions are answered under their own numbered headings, Questions 1 to 5. After them come the shorter write-ups (what the ServiceAccount can do, why the rollout check is its own step, the rollback) and the experiments.
 
+## Architecture
+
+![Architecture: a pull request runs lab7-ci (kubeconform, GitHub-hosted, no cluster access). A merge to main runs lab7-deploy on the self-hosted runner acs730-lab7-runner on my workstation, an EC2 instance, with no AWS access. The runner logs in as ServiceAccount acs730-lab7-deployer (patch only, no Secrets), runs docker build acs730-lab4:<commit SHA> and kind load, sets the image on Deployment acs730-lab7-web (2 Pods, probes on /healthz), then runs the rollout status gate and a smoke test. In kind cluster acs730-lab7, namespace acs730-lab7, Service acs730-lab7-svc (NodePort 30080) selects the Deployment, next to the ConfigMap and Secret, and curl 127.0.0.1:30080 reaches the Service.](images/architecture.png)
+
+Week 9 is the bottom half: the kind cluster and the objects in `k8s/`. Week 10 is the top half: the runner that builds, rolls out and checks each merge.
+
 ## Question 1: The pinned tool versions
 
 | Tool | Version | How it was installed |
@@ -30,6 +36,7 @@ The workstation was resized to t3.large from CloudShell first. kind and the app 
 | `k8s/service.yaml` | `acs730-lab7-svc`, NodePort 30080 to the container's port 8000, selected by `app: acs730-lab7-web` |
 | `k8s/rbac.yaml` | ServiceAccount `acs730-lab7-deployer`, Role `acs730-lab7-deployer-role`, RoleBinding `acs730-lab7-deployer-binding` |
 | `evidence/` | Week 9 and Week 10 evidence (table at the end) |
+| `images/architecture.png` | The architecture diagram above |
 
 Everything runs in its own namespace, `acs730-lab7`, never `default`. The walkthrough calls it `lab7`; I named it with the `acs730-labN-<type>` convention I use for every resource in this course.
 
