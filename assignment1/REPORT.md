@@ -10,6 +10,12 @@ All of it ran in an AWS Academy Learner Lab account, which shaped three decision
 
 The work was first delivered in October through three pull requests: #25 (module, dev, LocalStack check, GitHub Environments), #26 (staging and prod, the gated deploy workflow, environment-scoped secrets) and #27 (prod resized to `t3.micro` for the re-deployment). In November the final project reused this module, and its brief requires a security scan that blocks merges, so I hardened the module (PRs #47 and #48) and re-ran the whole assignment, dev to teardown, on 13 November. Every file in `evidence/` comes from that re-run; the October run is described in Task 5 because of what it taught me.
 
+## Architecture overview
+
+![Architecture: a pull request runs the PR check (LocalStack apply, no AWS credentials), then a merge to main starts GitHub Actions assign1-deploy. Job staging (Environment staging, no reviewer) deploys staging, then after approval job prod (Environment prod, required reviewer, main only) deploys prod. My workstation's scripts/create-dev.sh deploys dev. In AWS us-east-1 the one reusable module modules/web-env builds dev (10.10.0.0/16), staging (10.20.0.0/16) and prod (10.30.0.0/16), each with a VPC, 2 public subnets, port 80 only, an EC2 t3.micro web server, and CPU and status-check alarms, alongside an SSM SecureString db_password per environment and an S3 state bucket with one key per environment.](images/architecture.png)
+
+One module builds all three environments. Dev is created and destroyed from my workstation; staging deploys on every merge to `main`; prod waits for a named reviewer. Tasks 1 to 9 explain each part.
+
 ## Task 1 - A reusable module
 
 The module `terraform/modules/web-env/` started as a copy of my Lab 5 files (`lab5/` itself is untouched) and builds one complete environment: a VPC, two public subnets created with `for_each`, an internet gateway and route table, an HTTP-only security group, a web server with an encrypted root volume, two CloudWatch alarms, and a data source that reads the database password.

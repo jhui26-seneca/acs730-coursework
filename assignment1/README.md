@@ -12,6 +12,7 @@ This folder turns the network and web server I built in Lab 5 into one reusable 
 | `terraform/ci-localstack/` | The same module applied and destroyed against LocalStack on every pull request, with no AWS credentials |
 | `scripts/` | Workstation scripts (table below) |
 | `evidence/` | Evidence files (list below) |
+| `images/architecture.png` | The architecture diagram shown in `REPORT.md` |
 
 ## Where the module came from
 
