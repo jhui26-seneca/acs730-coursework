@@ -158,7 +158,19 @@ The first line is the build the merge produced; the second is the VM's page titl
 
 The 502 behaviour is tested rather than assumed. `app/tests/test_app.py` fakes the backend call and checks all four cases: a normal answer, a refused connection (502), no `BACKEND_URL` (500), and `/healthz` staying independent. `final-ci` runs those tests on every pull request.
 
-## 10. Questions I'd expect to be asked
+## 10. Following one change from push to production
+
+The course asks a demo to show four things: a real change pushed, the required checks running, the deployment happening by itself, and the monitoring signal reflecting the live system, plus one design decision and the alternative I rejected. All of it happened in the 13 November run, and each part is in a file:
+
+| Step | What happened | Where it is |
+|---|---|---|
+| A real change, pushed | PR #52 added the callers' `status_alarm_name` output and the monitoring part of the evidence script | `pipeline-merge-deploy.txt`, opening lines |
+| The required checks running | Every check on PR #52 passed, including the required `summary` and `tfsec (HIGH and above)`. PR #51 shows the same gate failing and blocking a change that opened port 8080 | `pipeline-merge-deploy.txt`, `security-gate-blocked.txt` and `.png` |
+| The deployment happening by itself | The merge at 01:41:00 UTC started run 43542051425 three seconds later, with `event: push` on `main`. It finished green at 01:43:15 with no manual step: `infra` reported no changes, `configure` ran the role twice and the second run reported `changed=0`, and `deploy` rolled out the image tagged with the merge commit | `pipeline-merge-deploy.txt`, `kubectl-get-all.txt`, `app-response.txt` |
+| The monitoring signal on the live system | Straight after that run, both alarms were `OK`, CPU peaked at 9.7% against a 70% threshold, every status check read 0, and the frontend answered HTTP 200 at the same moment | `monitoring.txt` |
+| One design decision and the alternative I rejected | Ansible converging the VM after boot, rather than a golden AMI from Packer | Section 4 |
+
+## 11. Questions I'd expect to be asked
 
 **What happens if the pipeline runs twice?** Nothing changes, and that's checked. Terraform reads the same state and reports `No changes`. Ansible converges a server that's already right and must report `changed=0`, or the job fails. The new image is tagged with the commit SHA, so a re-run of the same commit sets the image it already runs and Kubernetes doesn't start a new rollout. The concurrency group queues a second merge behind the first, rather than running two applies at once or cancelling one halfway.
 
@@ -178,7 +190,7 @@ Three-quarters of that is the workstation. I turned everything off the same even
 
 **What would you do differently with a real AWS account?** The IAM-denied constraints shaped the identity half of this design, and almost none of the rest. With IAM I'd use OIDC with one role per environment and no stored keys. The runner wouldn't need an iptables rule to stop it borrowing an unscoped instance role; it would get no role at all, or a narrow one like the policy I wrote in Lab 8. The budget shaped the other half. I'd run the frontend on EKS or another managed cluster, with an ephemeral runner inside the VPC. The VM would sit in a private subnet that accepts port 80 only from the cluster's nodes, which would also remove two of the three findings I accepted. The image would be built once and pushed to ECR, not built on the runner and side-loaded into kind. And the alarms would notify someone.
 
-## 11. What I'd do differently if I started over
+## 12. What I'd do differently if I started over
 
 **Secure the module from the first day, not the last week.** I wrote the Assignment 1 module in October and scanned it for the first time in November, when the final project needed a gate. Fixing the root volume was one line. Making the suppressions safe meant restructuring the security group, re-running every environment, and a LocalStack failure along the way (it wanted a volume size once `root_block_device` was set). Run tfsec from the first commit and that work disappears.
 
@@ -188,7 +200,7 @@ Three-quarters of that is the workstation. I turned everything off the same even
 
 **Write workflows as files and copy them across.** The truncated `final-deploy.yml` on 12 November came from pasting a long block into a terminal. Replacing each file whole and checking its line count and hash before committing, as I did for every file on 13 November, would have caught it before it ran.
 
-## 12. Course retrospective
+## 13. Course retrospective
 
 The concept I most want to go deeper on is Kubernetes, from Weeks 9 and 10. Everything I've done with it this term ran on a one-node kind cluster, reached through a single NodePort. I've written Deployments, readiness probes, RBAC and a rollout gate, and I've watched a bad rollout fail safely. But I've never seen Kubernetes do the thing it's for: move work off a node that dies. I haven't used an Ingress, an autoscaler or a managed cluster either, and the one-port limit of my kind setup shaped this whole project more than I expected.
 
