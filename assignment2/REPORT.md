@@ -10,6 +10,12 @@ I made one design decision early, because it shapes everything after it: there i
 
 The work ran in an AWS Academy Learner Lab account, which set three constraints. IAM writes are denied, so GitHub Actions reaches AWS with session-scoped credentials held in a GitHub Environment rather than through OIDC. The account's service control policy denies some calls the tools make by default - one of them stopped my first Packer build at its last step (Task 5). And the budget is fixed, so everything was built and destroyed in one session. The work was delivered in three pull requests: #31 (targets, inventory, role, pipeline), #32 (golden AMI, timings, teardown and this report) and #42, which added the security review after the Week 12 lecture. Later pull requests changed only the documentation, apart from #64 on November 18, which fixed a path in the Packer template (Task 5).
 
+## Architecture overview
+
+![Architecture: a merge to main starts GitHub Actions assign2-deploy in Environment assign2, where Terraform apply creates 2 web servers (t3.micro, tags Role=web and Assignment=assign2, no port 22) and then the Ansible converge over SSM configures them, with a second run reporting changed=0. On my workstation, Packer (web.pkr.hcl) bakes a Packer build instance into the golden AMI acs730-assign2-golden. The webserver role is one definition of the server, used by site.yml for the converge and by bake.yml for Packer. AWS us-east-1, default VPC, also holds the S3 bucket for SSM file transfer. Launch to first HTTP 200: stock AL2023 plus Ansible 92 s, golden AMI 30 s.](images/architecture.png)
+
+One `webserver` role reaches the server two ways: the pipeline converges the live servers with it over SSM after every apply, and Packer bakes it into the golden AMI. Tasks 1 to 8 explain each part.
+
 ## Task 1 - Dynamic inventory
 
 Terraform (`terraform/main.tf`, based on my Lab 6 configuration, with `lab6/` left unchanged) creates two `t3.micro` web servers in the default VPC with `LabInstanceProfile`, IMDSv2 only, and a security group that allows HTTP from inside the VPC and has no port 22 rule at all. Every instance carries two tags: `Role = web` on the instance and `Assignment = assign2` through the provider's default tags. Those tags are the contract between the two tools - Terraform writes them, Ansible queries them, and neither tool needs to know anything else about the other.
