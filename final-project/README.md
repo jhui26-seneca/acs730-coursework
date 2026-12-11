@@ -14,6 +14,7 @@ This folder deploys a two-service application. The backend is Apache on an EC2 V
 | `k8s/` | Namespace, deployer RBAC, Deployment and Service for the frontend |
 | `scripts/` | Workstation scripts (table below) |
 | `evidence/` | Evidence files (table below) |
+| `images/architecture.png` | The architecture diagram shown in `REPORT.md` |
 | `../.github/workflows/final-ci.yml` | Pull request checks, GitHub-hosted, no AWS |
 | `../.github/workflows/final-deploy.yml` | The merge-to-main deploy |
 | `../.github/workflows/lab8-policy.yml` | The required security gate: tfsec over `lab8/` and over `final-project/terraform` |
