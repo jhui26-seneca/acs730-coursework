@@ -2,6 +2,12 @@
 
 This folder deploys a two-service application. The backend is Apache on an EC2 VM, provisioned with my Assignment 1 Terraform module and configured with my Assignment 2 Ansible role. The frontend is my Week 4 Flask app, extended to call the backend, running on the Lab 7 kind cluster. One GitHub Actions run, started by merging a pull request into `main`, applies the Terraform, converges the VM, then builds and rolls out the frontend through the self-hosted runner. Two CloudWatch alarms watch the VM, and a required tfsec check blocks any change that opens it up further. The graded write-up (architecture, the design decision I defend, the credential choice, monitoring, the security gate, what I'd change and a course retrospective) is in **[REPORT.md](REPORT.md)**. This README covers the layout, every file and script, and how to run them.
 
+## Architecture
+
+![Architecture of the final project: a merged pull request starts final-deploy. infra and configure run on GitHub-hosted runners and act on the Apache VM in AWS. The deploy job on the self-hosted runner rolls out the Flask frontend on the kind cluster, which calls the VM over HTTP on port 80, and two CloudWatch alarms watch the VM.](images/architecture.png)
+
+REPORT.md explains each arrow under "Architecture overview".
+
 ## Layout
 
 | Path | What it is |
@@ -14,6 +20,7 @@ This folder deploys a two-service application. The backend is Apache on an EC2 V
 | `k8s/` | Namespace, deployer RBAC, Deployment and Service for the frontend |
 | `scripts/` | Workstation scripts (table below) |
 | `evidence/` | Evidence files (table below) |
+| `images/architecture.png` | The architecture diagram shown in `REPORT.md` and at the top of this README |
 | `../.github/workflows/final-ci.yml` | Pull request checks, GitHub-hosted, no AWS |
 | `../.github/workflows/final-deploy.yml` | The merge-to-main deploy |
 | `../.github/workflows/lab8-policy.yml` | The required security gate: tfsec over `lab8/` and over `final-project/terraform` |

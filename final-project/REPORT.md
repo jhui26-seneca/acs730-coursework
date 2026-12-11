@@ -12,27 +12,7 @@ I first delivered the project on 12 November (PRs #44 to #46). The brief was upd
 
 ## Architecture overview
 
-```mermaid
-flowchart LR
-  dev[Merged pull request] --> gh[GitHub Actions: final-deploy]
-  subgraph hosted[GitHub-hosted runners, Environment final, session credentials]
-    infra[infra: terraform apply] --> configure[configure: Ansible twice over SSM]
-  end
-  gh --> infra
-  configure --> deploy
-  subgraph ws[My workstation, an EC2 instance]
-    deploy[deploy job on the self-hosted runner, no AWS credentials] --> kind[kind cluster, namespace acs730-final]
-    kind --> pods[Flask frontend, 2 Pods, NodePort 30080]
-  end
-  subgraph aws[AWS us-east-1, built by the Assignment 1 module]
-    vm[VM: Apache, configured by the Assignment 2 role]
-    cw[CloudWatch: CPU alarm and status-check alarm]
-  end
-  infra --> vm
-  configure --> vm
-  pods -- HTTP, port 80 --> vm
-  cw -. watches .-> vm
-```
+![Architecture: a merged pull request starts GitHub Actions final-deploy. On GitHub-hosted runners in Environment final, with session credentials, infra (terraform apply) then configure (Ansible twice over SSM) both act on the VM. configure hands over to the deploy job on the self-hosted runner on my workstation (an EC2 instance, no AWS credentials), which rolls out the Flask frontend (2 Pods, NodePort 30080) on the kind cluster, namespace acs730-final. The frontend calls the VM over HTTP on port 80. In AWS us-east-1, built by the Assignment 1 module, the VM runs Apache configured by the Assignment 2 role, and CloudWatch's CPU alarm and status-check alarm watch it.](images/architecture.png)
 
 The arrows are the only paths between the pieces. GitHub-hosted jobs reach AWS with session credentials and never touch the cluster. The self-hosted job reaches the cluster with a namespace-scoped ServiceAccount token and never touches AWS. The only traffic between the two services is the frontend's HTTP call to the VM on port 80. The required tfsec check (`lab8-policy.yml`) sits before all of this: it runs on the pull request, and the merge that starts this diagram can't happen until it passes.
 
