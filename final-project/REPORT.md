@@ -158,19 +158,7 @@ The first line is the build the merge produced; the second is the VM's page titl
 
 The 502 behaviour is tested rather than assumed. `app/tests/test_app.py` fakes the backend call and checks all four cases: a normal answer, a refused connection (502), no `BACKEND_URL` (500), and `/healthz` staying independent. `final-ci` runs those tests on every pull request.
 
-## 10. In place of the live demo
-
-The demo was dropped from the course, so this is where each thing it asked me to show can be found instead:
-
-| The demo would have shown | Where it is |
-|---|---|
-| A real change, pushed | PR #52: the callers' new `status_alarm_name` output and the evidence script's monitoring section |
-| The required checks running | PR #52 went green on every check, including `tfsec (HIGH and above)`; PR #51 shows the same check failing and blocking (`security-gate-blocked.txt`, `.png`) |
-| The deployment happening automatically | `pipeline-merge-deploy.txt`: merge at 01:41:00, run started at 01:41:03 by `push` on `main`, green at 01:43:15 with no manual step |
-| The monitoring signal reflecting the live system | `monitoring.txt`: both alarms `OK`, the metrics a minute at a time up to the capture, and the frontend's HTTP 200 at the same moment |
-| A follow-up question on the design decision | Section 4, and the questions below |
-
-## 11. Questions I'd expect to be asked
+## 10. Questions I'd expect to be asked
 
 **What happens if the pipeline runs twice?** Nothing changes, and that's checked. Terraform reads the same state and reports `No changes`. Ansible converges a server that's already right and must report `changed=0`, or the job fails. The new image is tagged with the commit SHA, so a re-run of the same commit sets the image it already runs and Kubernetes doesn't start a new rollout. The concurrency group queues a second merge behind the first, rather than running two applies at once or cancelling one halfway.
 
@@ -190,7 +178,7 @@ Three-quarters of that is the workstation. I turned everything off the same even
 
 **What would you do differently with a real AWS account?** The IAM-denied constraints shaped the identity half of this design, and almost none of the rest. With IAM I'd use OIDC with one role per environment and no stored keys. The runner wouldn't need an iptables rule to stop it borrowing an unscoped instance role; it would get no role at all, or a narrow one like the policy I wrote in Lab 8. The budget shaped the other half. I'd run the frontend on EKS or another managed cluster, with an ephemeral runner inside the VPC. The VM would sit in a private subnet that accepts port 80 only from the cluster's nodes, which would also remove two of the three findings I accepted. The image would be built once and pushed to ECR, not built on the runner and side-loaded into kind. And the alarms would notify someone.
 
-## 12. What I'd do differently if I started over
+## 11. What I'd do differently if I started over
 
 **Secure the module from the first day, not the last week.** I wrote the Assignment 1 module in October and scanned it for the first time in November, when the final project needed a gate. Fixing the root volume was one line. Making the suppressions safe meant restructuring the security group, re-running every environment, and a LocalStack failure along the way (it wanted a volume size once `root_block_device` was set). Run tfsec from the first commit and that work disappears.
 
@@ -200,7 +188,7 @@ Three-quarters of that is the workstation. I turned everything off the same even
 
 **Write workflows as files and copy them across.** The truncated `final-deploy.yml` on 12 November came from pasting a long block into a terminal. Replacing each file whole and checking its line count and hash before committing, as I did for every file on 13 November, would have caught it before it ran.
 
-## 13. Course retrospective
+## 12. Course retrospective
 
 The concept I most want to go deeper on is Kubernetes, from Weeks 9 and 10. Everything I've done with it this term ran on a one-node kind cluster, reached through a single NodePort. I've written Deployments, readiness probes, RBAC and a rollout gate, and I've watched a bad rollout fail safely. But I've never seen Kubernetes do the thing it's for: move work off a node that dies. I haven't used an Ingress, an autoscaler or a managed cluster either, and the one-port limit of my kind setup shaped this whole project more than I expected.
 
