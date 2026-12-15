@@ -1,0 +1,9 @@
+Tue Dec 15 01:10:45 UTC 2026
+Waiting for deployment "acs730-web" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "acs730-web" rollout to finish: 1 of 2 updated replicas are available...
+deployment "acs730-web" successfully rolled out
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+acs730-web-66c6c6fdb4-28qwz   1/1     Running   0          5s    10.244.0.8   acs730-lab7-control-plane   <none>           <none>
+acs730-web-66c6c6fdb4-9n4t8   1/1     Running   0          5s    10.244.0.7   acs730-lab7-control-plane   <none>           <none>
+{"status":"ok"}
+

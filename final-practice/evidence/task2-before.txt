@@ -1,0 +1,5 @@
+Tue Dec 15 01:10:44 UTC 2026
+configmap/acs730-web-config created
+namespace/acs730-final unchanged
+service/acs730-web created
+The Deployment "acs730-web" is invalid: spec.template.metadata.labels: Invalid value: map[string]string{"app":"web"}: `selector` does not match template `labels`

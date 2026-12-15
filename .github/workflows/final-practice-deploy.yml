@@ -1,0 +1,122 @@
+name: Final Practice Deploy
+
+# policy-gate: tfsec fails the job on any HIGH or CRITICAL finding, and deploy needs it.
+# deploy: waits for the rollout with a timeout, retries the smoke test for 30 seconds,
+# and rolls back with kubectl rollout undo when either fails. The job still ends red.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'final-practice/**'
+      - '.github/workflows/final-practice-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: final-practice-deploy
+  cancel-in-progress: false
+
+jobs:
+  policy-gate:
+    name: security scan
+    runs-on: ubuntu-latest
+    env:
+      TFSEC_VERSION: v1.28.14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform validate
+        working-directory: final-practice/terraform
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Install tfsec
+        run: |
+          curl -sSL -o tfsec \
+            "https://github.com/aquasecurity/tfsec/releases/download/${TFSEC_VERSION}/tfsec-linux-amd64"
+          chmod +x tfsec
+          sudo mv tfsec /usr/local/bin/tfsec
+          tfsec --version
+
+      # The gate: tfsec exits 1 on any finding at HIGH or above and that exit code fails
+      # the job. No continue-on-error, no "|| true", no soft-fail flag.
+      - name: Scan the Terraform
+        run: tfsec final-practice/terraform --minimum-severity HIGH --no-color
+
+  deploy:
+    name: deploy to kubernetes
+    needs: policy-gate
+    runs-on: self-hosted
+    timeout-minutes: 15
+    env:
+      # My kind cluster is named acs730-lab7 and my runner runs as its own Linux user,
+      # so the kubeconfig is that user's file, not ec2-user's.
+      KUBECONFIG: /home/acs730-lab7-runner/.kube/final-practice.config
+      CLUSTER: acs730-lab7
+      NS: acs730-final
+      IMAGE: acs730-web:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t "$IMAGE" final-practice/app
+
+      - name: Load the image into the kind cluster
+        run: kind load docker-image "$IMAGE" --name "$CLUSTER"
+
+      # Paused, the manifest and the new image are recorded as one revision, so
+      # kubectl rollout undo goes back to the last good build.
+      - name: Apply manifests
+        run: |
+          kubectl apply -f final-practice/k8s/namespace.yaml
+          kubectl -n "$NS" rollout pause deployment/acs730-web 2>/dev/null || true
+          kubectl apply -f final-practice/k8s/
+
+      - name: Update the Deployment to this commit's image
+        run: |
+          kubectl -n "$NS" set image deployment/acs730-web "web=$IMAGE"
+          kubectl -n "$NS" rollout resume deployment/acs730-web 2>/dev/null || true
+
+      - name: Wait for the rollout
+        id: rollout
+        run: kubectl -n "$NS" rollout status deployment/acs730-web --timeout=120s
+
+      - name: Smoke test
+        id: smoke
+        run: |
+          deadline=$((SECONDS + 30))
+          until curl -fsS --max-time 3 http://localhost:30080/healthz; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "smoke test: /healthz did not answer within 30 seconds" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          echo
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n "$NS" get pods -o wide
+          kubectl -n "$NS" describe deployment/acs730-web
+          kubectl -n "$NS" logs -l app=acs730-web --tail=50 --all-containers || true
+
+      # Only when the rollout or the smoke test failed. A failed step keeps the job red,
+      # whatever this step returns.
+      - name: Roll back to the last good version
+        if: failure() && (steps.rollout.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        run: |
+          kubectl -n "$NS" rollout undo deployment/acs730-web
+          kubectl -n "$NS" rollout status deployment/acs730-web --timeout=120s
+
+      - name: Never leave the Deployment paused
+        if: always()
+        run: kubectl -n "$NS" rollout resume deployment/acs730-web 2>/dev/null || true

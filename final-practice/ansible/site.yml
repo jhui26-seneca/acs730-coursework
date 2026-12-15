@@ -1,0 +1,43 @@
+---
+- name: Configure the ACS730 application host
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    release_version: "1.0.0"
+
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: /opt/acs730-final
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Render the landing page from the template
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Apache
+
+    - name: Ensure Apache is started and enabled
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
