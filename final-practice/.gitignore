@@ -1,0 +1,22 @@
+# Nothing that grants access to a real system is ever committed.
+*.pem
+*.key
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+tfplan
+.terraform/
+.env
+credentials
+
+# .terraform.lock.hcl is deliberately NOT ignored -- commit it.
+
+# Ansible / Python working files
+*.retry
+__pycache__/
+*.pyc
+.venv/
+
+# Local kubeconfig copies
+kubeconfig
+*.kubeconfig

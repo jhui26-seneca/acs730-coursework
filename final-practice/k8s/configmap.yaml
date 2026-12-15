@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acs730-web-config
+  namespace: acs730-final
+  labels:
+    app: acs730-web
+data:
+  APP_ENVIRONMENT: "final-practice"
+  APP_VERSION: "0.1.0"
