@@ -1,0 +1,34 @@
+Tue Dec 15 01:19:08 UTC 2026
+--- 1. the green run on main
+
+✓ main Final Practice Deploy · 49436766461
+Triggered via push about 2 minutes ago
+
+JOBS
+✓ security scan in 18s (ID 152175637008)
+✓ deploy to kubernetes in 19s (ID 152175811772)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, hashicorp/setup-terraform@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+security scan: .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+deploy to kubernetes: .github#2
+
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/jhui26-seneca/acs730-coursework/actions/runs/49436766461
+--- 2. rollback drill by hand: a bad image, the gate fails, undo restores the last good version
+deployment.apps/acs730-web image updated
+Waiting for deployment "acs730-web" rollout to finish: 0 out of 2 new replicas have been updated...
+Waiting for deployment "acs730-web" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+rollout status exit code: 1
+deployment.apps/acs730-web rolled back
+Waiting for deployment "acs730-web" rollout to finish: 1 old replicas are pending termination...
+deployment "acs730-web" successfully rolled out
+exit code after undo: 0
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                SELECTOR
+acs730-web   2/2     2            2           8m56s   web          acs730-web:4ef8917d139761201b468117d30a6dbe309e1887   app=acs730-web
+{"status":"ok"}
+
