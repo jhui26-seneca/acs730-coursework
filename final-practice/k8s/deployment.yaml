@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       labels:
-        app: web
+        app: acs730-web   # fix 1: must match spec.selector and the Service selector
     spec:
       containers:
         - name: web
@@ -27,10 +27,21 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 8000   # fix 2: gunicorn binds 0.0.0.0:8000 (app/Dockerfile)
           envFrom:
             - configMapRef:
                 name: acs730-web-config
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001        # appuser's uid; numeric so runAsNonRoot can be verified
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp       # gunicorn needs a writable temp dir on a read-only root
           readinessProbe:
             httpGet:
               path: /healthz
@@ -52,3 +63,6 @@ spec:
             limits:
               cpu: 250m
               memory: 256Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}

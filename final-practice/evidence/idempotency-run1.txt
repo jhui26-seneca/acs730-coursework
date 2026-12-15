@@ -1,0 +1,25 @@
+Tue Dec 15 01:08:29 UTC 2026
+
+PLAY [Configure the ACS730 application host] ***********************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workstation]
+
+TASK [Install Apache] **********************************************************
+changed: [workstation]
+
+TASK [Create the release directory] ********************************************
+changed: [workstation]
+
+TASK [Render the landing page from the template] *******************************
+changed: [workstation]
+
+TASK [Ensure Apache is started and enabled] ************************************
+changed: [workstation]
+
+RUNNING HANDLER [Restart Apache] ***********************************************
+changed: [workstation]
+
+PLAY RECAP *********************************************************************
+workstation                : ok=6    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
